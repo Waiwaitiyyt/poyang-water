@@ -21,7 +21,8 @@ def band(item, b):
     return d
 
 def main():
-    dates = {d: v for d, v in json.loads((ROOT / "data/s2_dates.json").read_text()).items() if v["clear"] >= .95}
+    sp = json.loads((ROOT / "data/split.json").read_text()) if (ROOT / "data/split.json").exists() else {}
+    dates = {d: v for d, v in json.loads((ROOT / "data/s2_dates.json").read_text()).items() if v["clear"] >= .95 or d in sp.get("train", [])}
     (ROOT / "data/s2").mkdir(exist_ok=True); token("sentinel-2-l2a")
     def one(d):
         f = ROOT / f"data/s2/{d}.npz"
