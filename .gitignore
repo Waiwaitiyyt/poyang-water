@@ -3,3 +3,4 @@ __pycache__/
 data/stack/
 data/s2/
 slurm/*.log
+data/*.png
