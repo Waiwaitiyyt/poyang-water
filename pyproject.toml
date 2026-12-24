@@ -3,4 +3,11 @@ name = "poyang-water"
 version = "0.1.0"
 description = "Ten years of Poyang Lake surface water from Sentinel-1 radar"
 requires-python = ">=3.12"
-dependencies = ["numpy", "scipy", "rasterio", "matplotlib", "shapely"]
+dependencies = [
+    "numpy",
+    "scipy",
+    "rasterio",
+    "matplotlib",
+    "shapely",
+    "scikit-learn>=1.10.0",
+]
