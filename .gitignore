@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+data/stack/
+data/s2/
+slurm/*.log
