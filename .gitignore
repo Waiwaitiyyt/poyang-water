@@ -4,3 +4,7 @@ data/stack/
 data/s2/
 slurm/*.log
 data/*.png
+data/water*/
+data/quantiles.npy
+data/model*.pkl
+*.jobid

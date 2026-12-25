@@ -1,15 +1,16 @@
 """Water map and area for every pass. usage: series.py <worker> <n>  |  series.py merge"""
 import csv, pickle, sys
 from features import *
-OUT = ROOT / "data/water"
+TAG = os.environ.get("MODEL", "")   # "" = classifier C, "_a" = classifier A without neighbouring passes
+OUT = ROOT / f"data/water{TAG}"
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     if sys.argv[1] == "merge":
         rows = [json.loads(f.read_text()) for f in sorted(OUT.glob("*.json"))]
-        with open(ROOT / "results/area.csv", "w", newline="") as f: w = csv.DictWriter(f, rows[0]); w.writeheader(); w.writerows(rows)
+        with open(ROOT / f"results/area{TAG}.csv", "w", newline="") as f: w = csv.DictWriter(f, rows[0]); w.writeheader(); w.writerows(rows)
         print(len(rows), "dates"); sys.exit()
-    i, n = map(int, sys.argv[1:]); q = quantiles(); m, c = pickle.load(open(ROOT / "data/model.pkl", "rb"))
+    i, n = map(int, sys.argv[1:]); q = quantiles(); m, c = pickle.load(open(ROOT / f"data/model{TAG}.pkl", "rb"))
     for d in dates()[i::n]:
         X, ok, wat = matrix(d, q); p = np.zeros(len(X), "f4"); p[ok] = m.predict_proba(X[ok][:, c])[:, 1]; w = p > .5
         np.savez_compressed(OUT / f"{d}.npz", water=np.packbits(w), valid=np.packbits(ok))
