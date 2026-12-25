@@ -83,4 +83,8 @@ uv run python src/external.py && uv run python src/web_data.py
 - Sentinel-1 用的是 Microsoft Planetary Computer 的 [Sentinel-1 RTC](https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc) 产品，由 Catalyst 处理，CC BY 4.0。本项目把它重采样到 40 m，再分成水和非水。
 - 湖区范围和 `data/jrc.npz` 裁自 JRC Global Surface Water，Source: EC JRC/Google。Pekel, J.-F., Cottam, A., Gorelick, N., Belward, A. S. (2016). High-resolution mapping of global surface water and its long-term changes. *Nature* 540, 418–422. [doi:10.1038/nature20584](https://doi.org/10.1038/nature20584)
 
-本项目由 Claude Code 编写和运行，没有经过同行评审。代码许可证待定。
+本项目由 Claude Code 编写和运行，没有经过同行评审。
+
+## 许可证
+
+代码和本项目产出的结果用 [MIT](LICENSE)。上面列出的原始数据仍按各自的条款使用，转用时请保留署名。
