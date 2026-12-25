@@ -77,4 +77,10 @@ uv run python src/external.py && uv run python src/web_data.py
 
 `web/` 是交互网页，用任意静态服务器打开。
 
-数据：Copernicus Sentinel-1、Sentinel-2；JRC Global Surface Water（Pekel 等，2016）。
+## 数据来源与署名
+
+- 含经修改的 Copernicus Sentinel 数据（Contains modified Copernicus Sentinel data 2014–2026）。Sentinel-1、Sentinel-2，[使用条款](https://sentinel.esa.int/documents/247904/690755/Sentinel_Data_Legal_Notice)。
+- Sentinel-1 用的是 Microsoft Planetary Computer 的 [Sentinel-1 RTC](https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc) 产品，由 Catalyst 处理，CC BY 4.0。本项目把它重采样到 40 m，再分成水和非水。
+- 湖区范围和 `data/jrc.npz` 裁自 JRC Global Surface Water，Source: EC JRC/Google。Pekel, J.-F., Cottam, A., Gorelick, N., Belward, A. S. (2016). High-resolution mapping of global surface water and its long-term changes. *Nature* 540, 418–422. [doi:10.1038/nature20584](https://doi.org/10.1038/nature20584)
+
+本项目由 Claude Code 编写和运行，没有经过同行评审。代码许可证待定。
