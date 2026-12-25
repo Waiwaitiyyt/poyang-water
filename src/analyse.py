@@ -6,7 +6,15 @@ from features import LAKE
 from s1 import *
 THR, GAP = (1000, 1500, 2000), 36
 
-def table(): return [(date.fromisoformat(r["date"]), float(r["area_km2"])) for r in csv.DictReader(open(ROOT / "results/area.csv"))]
+TAG = os.environ.get("MODEL", "")          # "" = classifier C, "_a" = classifier A (no neighbouring passes)
+WIND, UNSURE = -17., 1000.                 # screening rules of DESIGN.md, set after the first area series
+
+def table(screen=True):
+    """[(date, km2)] after screening: windy passes out of both series, very unsure passes out of C."""
+    r = list(csv.DictReader(open(ROOT / f"results/area{TAG}.csv")))
+    ok = [not screen or (float(x["ref_vv"]) <= WIND and (TAG == "_a" or float(x["unsure_km2"]) <= UNSURE)) for x in r]
+    print(f"classifier {TAG or 'C'}: {len(r)} passes, {ok.count(False)} screened out")
+    return [(date.fromisoformat(x["date"]), float(x["area_km2"])) for x, k in zip(r, ok) if k]
 
 def year(t, a, y):
     """Metrics of hydrological year y (1 Jul y to 30 Jun y+1); None where the record does not cover it."""
@@ -33,12 +41,12 @@ def freq(ds):
     m = {}
     for d in ds: m.setdefault(d.month, []).append(d)
     out = np.zeros(LAKE.sum(), "f4")
-    for v in m.values(): out += np.mean([np.unpackbits(np.load(ROOT / f"data/water/{d}.npz")["water"])[:len(out)] for d in v], axis=0)
+    for v in m.values(): out += np.mean([np.unpackbits(np.load(ROOT / f"data/water{TAG}/{d}.npz")["water"])[:len(out)] for d in v], axis=0)
     return out / len(m), len(m)
 
 def main():
     tb = table(); t = [r[0] for r in tb]; a = np.array([r[1] for r in tb])
-    e = np.array([r["area_err"] for r in json.loads((ROOT / "results/validation.json").read_text())["dates"]]); lo, hi = np.quantile(e, [.1, .9])
+    v = json.loads((ROOT / f"results/validation{TAG}.json").read_text()); e = np.array([r["area_err"] for r in (v if TAG else v["dates"])]); lo, hi = np.quantile(e, [.1, .9])
     out = dict(passes=len(t), first=str(t[0]), last=str(t[-1]), err_q10=round(float(lo), 4), err_q90=round(float(hi), 4), years=[], trends={})
     for y in range(2014, 2027):
         r = year(t, a, y)
@@ -47,13 +55,14 @@ def main():
             for T in THR: r[f"days_{T}_range"] = sorted(q[f"days_{T}"] for q in alt); r[f"onset_{T}_range"] = sorted(str(q[f"onset_{T}"]) for q in alt)
         out["years"].append(r)
     for k in ["min_km2", "max_km2", "mean_km2"] + [f"{p}_{T}" for p in ("days", "onset_doy") for T in THR]: out["trends"][k] = trend(out["years"], k)
-    (ROOT / "results/seasons.json").write_text(json.dumps(out, indent=1))
-    for r in out["years"]: print({k: v for k, v in r.items() if "doy" not in k})
-    print(json.dumps(out["trends"], indent=0))
+    (ROOT / f"results/seasons{TAG}.json").write_text(json.dumps(out, indent=1))
+    for r in out["years"]:
+        if "min_km2" in r: print(r["year"], "OK " if r["complete"] else "gap", r["max_gap"], "| min", r["min_km2"], r["min_date"], "max", r["max_km2"], "mean", r["mean_km2"], "|", *[f"<{T}: {r[f'days_{T}']}d {r[f'days_{T}_range']} from {r[f'onset_{T}']}" for T in THR])
+    for k, v in out["trends"].items(): print(k, v)
     P = {"all": t, "early": [d for d in t if date(2015, 7, 1) <= d < date(2020, 7, 1)], "late": [d for d in t if date(2021, 7, 1) <= d < date(2026, 7, 1)], "y2022": [d for d in t if date(2022, 7, 1) <= d < date(2023, 7, 1)]}
     m = {}
     for k, v in P.items(): m[k], n = freq(v); print(k, len(v), "passes", n, "months")
-    np.savez_compressed(ROOT / "results/frequency.npz", **{k: np.round(v * 100).astype("u1") for k, v in m.items()})
+    np.savez_compressed(ROOT / f"results/frequency{TAG}.npz", **{k: np.round(v * 100).astype("u1") for k, v in m.items()})
     d = m["late"] - m["early"]; px = RES**2 / 1e6
     print("late-early mean change", round(float(d.mean()), 4), "| km2 wetter by >20 pts", round((d > .2).sum() * px), "| drier by >20 pts", round((d < -.2).sum() * px))
 if __name__ == "__main__": main()
