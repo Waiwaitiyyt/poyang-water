@@ -13,18 +13,26 @@ def score(p, y): return round(float((p == y).mean()), 4), round(float(p.sum() / 
 
 def fit(X, Y): return HGB(max_iter=250, learning_rate=.08, max_leaf_nodes=31, min_samples_leaf=200, l2_regularization=1., early_stopping=False, random_state=0).fit(np.concatenate(X), np.concatenate(Y))
 
+def load(d):
+    q = quantiles(); X, use, w = matrix(INFO[d]["s1"], q); y, ok = optical(d); ok &= use
+    i = np.random.default_rng(int(d.replace("-", ""))).permutation(np.flatnonzero(ok))
+    return X[ok].astype("f4"), y[ok], X[i[:60_000]], y[i[:60_000]], w
+
 if __name__ == "__main__":
-    q = quantiles(); rng = np.random.default_rng(0); D = {}
-    print("dates in stack", len(dates()), "| reference water km2", reference_water().sum() * RES**2 / 1e6, flush=True)
-    for d in SPLIT["train"]:
-        X = matrix(INFO[d]["s1"], q); y, ok = optical(d); ok &= np.isfinite(X).all(1); i = rng.permutation(np.flatnonzero(ok))[:150_000]
-        D[d] = X[ok], y[ok], X[i], y[i]; print(d, INFO[d]["s1"], "water ref dB", X[0, 4:6].round(1), "clear km2", round(ok.sum() * RES**2 / 1e6), "optical km2", round(y[ok].sum() * RES**2 / 1e6), flush=True)
-    sets = {"day only": [0, 1, 2, 3], "day+rough": [0, 1, 2, 3, 4, 5], "all": list(range(len(NAMES)))}; res = {k: [] for k in sets}; res["SUM<-19.5"] = []
-    for d in D:
-        X, y = D[d][:2]; row = [score((X[:, 0] + X[:, 2]) / 2 < -19.5, y)]; res["SUM<-19.5"].append(row[0])
-        for k, c in sets.items():
-            m = fit([D[e][2][:, c] for e in D if e != d], [D[e][3] for e in D if e != d]); row.append(score(m.predict(X[:, c]), y)); res[k].append(row[-1])
-        print(d, row, flush=True)
-    for k, v in res.items(): v = np.array(v); print(f"{k:10s} median agreement {np.median(v[:,0]):.4f}  median |area err| {np.median(abs(v[:,1])):.4f}  max {abs(v[:,1]).max():.4f}")
-    (ROOT / "results/cv.json").write_text(json.dumps(res)); 
-    m = fit([v[2] for v in D.values()], [v[3] for v in D.values()]); pickle.dump(m, open(ROOT / "data/model.pkl", "wb"))
+    from concurrent.futures import ProcessPoolExecutor
+    T = SPLIT["train"]
+    with ProcessPoolExecutor(6) as ex: D = dict(zip(T, ex.map(load, T)))
+    fold = {d: i % 10 for i, d in enumerate(T)}; res = {}
+    for k, names in list(SETS.items())[2:]:
+        c = [NAMES.index(n) for n in names]; res[k] = {}
+        for f in range(10):
+            m = fit([D[e][2][:, c] for e in T if fold[e] != f], [D[e][3] for e in T if fold[e] != f])
+            for d in T:
+                if fold[d] == f: res[k][d] = score(m.predict(D[d][0][:, c]), D[d][1])
+        v = np.array(list(res[k].values())); o = np.array([res[k][d] for d in SPLIT["train_v1"]])
+        print(f"{k:14s} all: agreement {np.median(v[:,0]):.4f} |err| {np.median(abs(v[:,1])):.4f} max {abs(v[:,1]).max():.3f} | clear 14: {np.median(o[:,0]):.4f} {np.median(abs(o[:,1])):.4f} max {abs(o[:,1]).max():.3f}", flush=True)
+    best = min(res, key=lambda k: np.median(np.abs(np.array(list(res[k].values()))[:, 1]))); print("best:", best)
+    for d in T: print(d, INFO[d]["s1"], INFO[d]["clear"], np.round(D[d][4], 1), "optical share", round(float(D[d][1].mean()), 3), res[best][d])
+    (ROOT / "results/cv.json").write_text(json.dumps(res, indent=0))
+    c = [NAMES.index(n) for n in SETS[best]]
+    pickle.dump((fit([D[d][2][:, c] for d in T], [D[d][3] for d in T]), c), open(ROOT / "data/model.pkl", "wb"))

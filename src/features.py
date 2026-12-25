@@ -6,7 +6,15 @@ from mask import rc, SOUTH
 STACK = ROOT / "data/stack"
 LAKE = np.load(ROOT / "data/lake.npz")["lake"]
 Q = (2, 10, 25, 50, 75, 90, 98)
-NAMES = [f"{p}{k}" for p in ("vv", "vh") for k in (3, 9)] + ["wat_vv", "wat_vh"] + [f"{p}_q{q}" for p in ("vv", "vh") for q in Q]
+DAY = [f"{p}{k}" for p in ("vv", "vh") for k in (3, 9)]
+QS = [f"{p}_q{q}" for p in ("vv", "vh") for q in Q]
+REL = [f"{p}-q{q}" for p in ("vv", "vh") for q in (2, 50, 98)]
+WAT = ["vv-wat", "vh-wat"]
+NEAR = [f"{p}_{w}" for w in ("prev", "next") for p in ("vv", "vh")]
+WIDE = ["vv21", "vh21"]
+MED = ["vv_med5", "vh_med5", "vv-med5", "vh-med5"]
+NAMES = DAY + QS + REL + WAT + NEAR + WIDE + MED
+SETS = {"A day+pixel": DAY + QS + REL, "B +roughness": DAY + QS + REL + WAT, "C +neighbours": DAY + QS + REL + WAT + NEAR, "D +840 m": DAY + QS + REL + WAT + NEAR + WIDE, "E +5 passes": NAMES}
 
 def reference_water():
     """Permanent water behind dikes, south of the study mask: tells how rough water looks on the day."""
@@ -42,5 +50,12 @@ def quantiles():
 def _two(d): a, _ = daily(d); return a[0].astype("f2"), a[2].astype("f2")
 
 def matrix(d, q):
-    a, w = daily(d); n = len(a[0])
-    return np.column_stack(a + [np.full(n, v, "f4") for v in w] + list(q))
+    """(X, usable rows, reference water dB). Neighbouring passes are NaN at the ends of the record."""
+    a, w = daily(d); D = dates(); i = D.index(d); n = len(a[0]); none = [np.full(n, np.nan, "f4")] * 2
+    z = np.load(STACK / f"{d}.npz"); wide = [smooth(z[p], 21)[LAKE] for p in ("vv", "vh")]
+    by = {k: ([daily(D[i + k])[0][m] for m in (0, 2)] if 0 <= i + k < len(D) else none) for k in (-2, -1, 1, 2)}
+    near = by[-1] + by[1]; by[0] = [a[0], a[2]]
+    med = [np.nanmedian(np.stack([v[m] for v in by.values()]), axis=0).astype("f4") for m in (0, 1)]
+    rel = [a[m] - q[o + Q.index(v)] for m, o in ((0, 0), (2, len(Q))) for v in (2, 50, 98)]
+    X = np.column_stack(a + list(q) + rel + [a[0] - w[0], a[2] - w[1]] + near + wide + med + [a[0] - med[0], a[2] - med[1]])
+    return X, np.isfinite(X[:, :len(DAY)]).all(1), w
