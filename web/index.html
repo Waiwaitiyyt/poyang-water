@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>鄱阳湖十二年水面</title>
+<meta name="claude:search" content="鄱阳湖 2014 年 10 月至 2026 年 12 月的湖面变化，由 Sentinel-1 雷达卫星影像重建。拖动时间轴可以查看 459 个日期的水面地图，下方有面积曲线、每年枯水天数、淹没时间变化图和误差说明。Poyang Lake water extent explorer, satellite time series.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&display=swap">
+<style>
+/* Layout: the lake map and its time axis are one instrument at the top; findings follow in reading order. */
+:root{
+  --paper:#f3f5f4; --panel:#ffffff; --ink:#16211f; --muted:#5a6765; --line:#d5dcda;
+  --water:#257de0; --check:#f47230; --bed:#d9d3c3; --focus:#0f4a96;
+  --display:"Noto Serif SC","Songti SC","SimSun",serif;
+  --body:system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark; --paper:#101716; --panel:#182120; --ink:#e8eeec; --muted:#9aa8a5; --line:#2f3b39;
+  --water:#338ced; --check:#e76624; --bed:#4a463b; --focus:#84b9f3;}}
+:root[data-theme="dark"]{
+  color-scheme:dark; --paper:#101716; --panel:#182120; --ink:#e8eeec; --muted:#9aa8a5; --line:#2f3b39;
+  --water:#338ced; --check:#e76624; --bed:#4a463b; --focus:#84b9f3;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.75 var(--body)}
+main{max-width:1080px;margin:0 auto;padding:32px 20px 72px;display:grid;gap:52px}
+h1,h2{font-family:var(--display);text-wrap:balance;line-height:1.3;margin:0}
+h1{font-size:clamp(28px,5vw,42px);font-weight:700} h2{font-size:24px;font-weight:700}
+p{margin:0;max-width:40em} .muted{color:var(--muted)} small,.small{font-size:13.5px;line-height:1.65}
+header,section{display:grid;gap:16px;min-width:0}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;display:grid;gap:16px}
+.view{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:center}
+.view canvas{width:100%;height:auto;display:block;image-rendering:auto}
+.read{display:grid;gap:14px}
+.date{font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums}
+.big{font-size:clamp(38px,7vw,58px);line-height:1.05;font-weight:600;font-variant-numeric:tabular-nums}
+.big span{font-size:18px;font-weight:400;color:var(--muted);margin-left:6px}
+.buttons{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--muted)} button.play{background:var(--focus);border-color:var(--focus);color:var(--paper)}
+input[type=range]{width:calc(100% - 32px);accent-color:var(--water);margin:0 0 0 32px;height:28px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:var(--muted)}
+.key i{display:inline-block;vertical-align:middle;margin-right:6px}
+.sw{width:14px;height:14px;border-radius:2px}.ln{width:20px;height:0;border-top:2px solid}
+svg{display:block;width:100%;overflow:visible} svg text{fill:var(--muted);font:12px var(--body);font-variant-numeric:tabular-nums}
+.grid{stroke:var(--line);stroke-width:1}.thr{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4}
+.maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+figure{margin:0;display:grid;gap:10px;align-content:start} figure img{width:100%;height:auto}
+.ramp{height:10px;border-radius:2px}.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px 10px;font-size:13px;line-height:1.5;white-space:nowrap;visibility:hidden;z-index:2}
+.wrap{position:relative}.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;width:100%} th,td{text-align:right;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap} th:first-child,td:first-child{text-align:left} th{font-weight:500;color:var(--muted)}
+summary{cursor:pointer} ul{margin:0;padding-left:1.2em;display:grid;gap:8px;max-width:42em}
+.bar{fill:var(--water)}.bar.part{fill:transparent;stroke:var(--water);stroke-width:1.5}.bars g:focus{outline:none}.bars g:hover .bar,.bars g:focus .bar{opacity:.75}
+@media (max-width:720px){.view,.maps{grid-template-columns:minmax(0,1fr)}main{gap:44px;padding-top:24px}.tool{padding:14px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>鄱阳湖十二年水面</h1>
+  <p>雷达卫星能穿过云层，通常每 6 到 12 天拍一次鄱阳湖。这里把 2014 年 10 月到 2026 年 12 月的影像逐张分出水和陆，拖动时间轴就能看湖面怎样涨落。</p>
+</header>
+
+<section class="tool" aria-label="湖面地图与时间轴">
+  <div class="view">
+    <canvas id="map" role="img" aria-label="所选日期的湖面地图"></canvas>
+    <div class="read">
+      <div class="date" id="date">载入中</div>
+      <div class="big"><b id="area">–</b><span>km²</span></div>
+      <p class="small muted" id="note"></p>
+      <div class="buttons">
+        <button class="play" id="play" type="button">播放</button>
+        <button type="button" data-go="max">最大的一天</button>
+        <button type="button" data-go="min">最小的一天</button>
+        <button type="button" data-go="last">最近一次</button>
+      </div>
+      <div class="key"><span><i class="sw" style="background:var(--water)"></i>水面</span><span><i class="sw" style="background:var(--bed)"></i>湖区内没有水的地方</span></div>
+    </div>
+  </div>
+  <div class="wrap" id="curve"></div>
+  <input type="range" id="t" min="0" max="1" value="0" aria-label="选择日期">
+  <div class="key"><span><i class="ln" style="border-color:var(--water)"></i>湖面面积</span><span><i class="ln" style="border-color:var(--check)"></i>第二种算法，用来互相核对</span><span>断开处是影像间隔超过 36 天</span></div>
+</section>
+
+<section>
+  <h2>2022 年是这段记录里最干的一年</h2>
+  <p>从 2022 年 7 月到 2023 年 6 月，湖面最小时约 700 km²，低于 1000 km² 的日子有 160 多天。其他年份最多约 120 天，多数年份不到一个月。</p>
+</section>
+
+<section>
+  <h2>最近四年，低水的日子偏长</h2>
+  <p>下图是每年湖面低于 1500 km² 的天数，从当年 7 月算到次年 6 月。这个面积大致对应星子站 12 米的枯水线：2022、2023、2025 年水位跌破 12 米那天，前后都有较近的影像，算出的湖面在 1430 到 1490 km² 之间。</p>
+  <div class="wrap bars" id="bars"></div>
+  <div class="key"><span><i class="sw" style="background:var(--water)"></i>影像完整的年份</span><span><i class="sw" style="border:1.5px solid var(--water)"></i>有 60 天空档，仅供参考</span><span><i class="ln" style="border-color:var(--check);width:14px;border-top-width:3px"></i>第二种算法</span><span>竖线是面积误差带来的范围</span></div>
+  <p><b>这还不能说成长期趋势。</b>完整年份只有 9 个，记录又从偏湿的 2015 年开始。两种算法都显示天数在增加，平均每年约 16 天，p 值为 0.01 和 0.03，但这是同时检验 9 个指标中的一个。</p>
+  <details><summary>查看每年的数字</summary><div class="scroll"><table id="table"></table></div></details>
+</section>
+
+<section>
+  <h2>变干的主要是湖边的碟形湖和洲滩</h2>
+  <p>第二张图比较前后两个五年。约 450 km² 的地方，有水的时间少了 20 个百分点以上；变湿同样多的地方约 90 km²。只用同一颗卫星的影像重算，图形几乎不变。</p>
+  <div class="maps">
+    <figure><img src="frequency.png" alt="淹没频率图：主河道和北部通江水道常年有水，南部洲滩只在丰水期有水" width="415" height="522">
+      <div class="ramp" style="background:linear-gradient(90deg,#e8e6df,#9ec5f0,#2a78d6,#0d366b)"></div><div class="ends"><span>从不有水</span><span>总是有水</span></div>
+      <figcaption class="small">2014 至 2026 年，一年中有水的时间占比</figcaption></figure>
+    <figure><img src="change.png" alt="淹没时间变化图：南部碟形湖群明显变干，少数湖汊变湿" width="415" height="522">
+      <div class="ramp" style="background:linear-gradient(90deg,#a8401c,#eb8a62,#dcdad3,#7fb0ea,#1c5cab)"></div><div class="ends"><span>少 40 个百分点</span><span>不变</span><span>多 40 个百分点</span></div>
+      <figcaption class="small">2021–2026 年减去 2015–2020 年（均为 7 月至次年 6 月）</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>这些数字有多可靠</h2>
+  <p>事先定的三条验收标准，只过了一条。季节涨落和年份比较可以看，<b>单独一天的面积可能差 20 % 以上</b>。</p>
+  <ul>
+    <li>与 20 个没有用来训练的晴天光学影像比较，主算法的面积误差中位数为 6.7 %，最大 27 %。第二种算法为 4.5 % 和 22 %。</li>
+    <li>主算法是看过结果后才换上的。原先选的算法会参考前后几次影像，2024 年 9 月湖面骤降时反应太慢，与官方水位对不上，所以改作核对用。</li>
+    <li>湖最干时，光滑的湖床有时会被当成水。2022 年的真实湖面可能比图上更小。</li>
+    <li>大风会让水面在雷达上变亮，22 次大风天的影像没有采用。</li>
+    <li>这里的面积包括已经和主湖断开的小湖，低水位时会比官方的「通江水体面积」大几百平方公里。28.63°N 以南、堤坝后的军山湖等不计在内。</li>
+    <li>这里只描述湖面变化，没有分析原因。</li>
+  </ul>
+  <p class="small muted">影像：Copernicus Sentinel-1 与 Sentinel-2，经 Microsoft Planetary Computer 读取。湖区范围：JRC Global Surface Water。水位日期：<a href="https://m.thepaper.cn/newsDetail_forward_24249706">澎湃新闻（2022、2023 年）</a>、<a href="https://news.ifeng.com/c/8p4tq517pMV">中新社（2025 年）</a>、<a href="https://www.chinanews.com.cn/sh/2024/09-16/10287354.shtml">中新社（2024 年）</a>，均引自江西省水文监测中心。</p>
+</section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), NS="http://www.w3.org/2000/svg", DAY=864e5;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const el=(n,a={},t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;return e};
+const T0=Date.UTC(2014,9,1),T1=Date.UTC(2027,0,15);   // the curve and the slider share this time axis
+let D,bytes,cur=0,timer=null,T=[];
+
+function rgb(h){h=h.replace("#","");return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16))}
+function drawMap(){
+  if(!bytes)return;
+  const [h,w]=D.shape,c=$("map"),g=c.getContext("2d"),im=g.createImageData(w,h),W=rgb(css("--water")),B=rgb(css("--bed"));
+  const off=D.mask+cur*D.n;let k=0;
+  for(let i=0;i<w*h;i++){ if(!(bytes[i>>3]>>(7-(i&7))&1))continue;
+    const wet=bytes[off+(k>>3)]>>(7-(k&7))&1,p=wet?W:B;k++; im.data.set([p[0],p[1],p[2],255],i*4);}
+  g.putImageData(im,0,0);
+}
+const cn=d=>{const [y,m,q]=d.split("-");return `${y} 年 ${+m} 月 ${+q} 日`};
+function select(i){
+  cur=Math.max(0,Math.min(D.dates.length-1,i)); $("t").value=(T[cur]-T0)/DAY; $("t").setAttribute("aria-valuetext",cn(D.dates[cur])+"，"+D.a[cur]+" 平方公里");
+  $("date").textContent=cn(D.dates[cur]); $("area").textContent=D.a[cur].toLocaleString("en-US");
+  const c=D.c[cur]; $("note").textContent=c===null?"这一天第二种算法不确定，没有采用。":`第二种算法：${c.toLocaleString("en-US")} km²`;
+  drawMap(); cursor();
+}
+let X,Y,box,line,dot;
+function curve(){
+  const host=$("curve"),W=host.clientWidth,H=W<560?190:230,m={l:40,r:8,t:12,b:24};host.replaceChildren();
+  const s=el("svg",{viewBox:`0 0 ${W} ${H}`,height:H,role:"img","aria-label":"2014 至 2026 年湖面面积曲线"});host.append(s);
+  X=t=>m.l+(t-T0)/(T1-T0)*(W-m.l-m.r);Y=v=>H-m.b-v/3600*(H-m.t-m.b);
+  for(const v of [0,1000,2000,3000]){s.append(el("line",{class:"grid",x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v)}),el("text",{x:m.l-6,y:Y(v)+4,"text-anchor":"end"},v))}
+  const step=W<560?3:W<800?2:1;for(let y=2015;y<=2026;y++)if((y-2015)%step===0){const x=X(Date.UTC(y,0,1));s.append(el("line",{class:"grid",x1:x,x2:x,y1:H-m.b,y2:H-m.b+4}),el("text",{x,y:H-6,"text-anchor":"middle"},y))}
+  s.append(el("line",{class:"thr",x1:m.l,x2:W-m.r,y1:Y(1500),y2:Y(1500)}),el("text",{x:m.l-6,y:Y(1500)+4,"text-anchor":"end"},1500));
+  const path=v=>{let p="",last=null;v.forEach((a,i)=>{if(a===null)return;p+=(last===null||T[i]-last>36.5*DAY?"M":"L")+X(T[i]).toFixed(1)+" "+Y(a).toFixed(1);last=T[i]});return p};
+  s.append(el("path",{d:path(D.c),fill:"none",stroke:"var(--check)","stroke-width":1,"stroke-opacity":.8}),el("path",{d:path(D.a),fill:"none",stroke:"var(--water)","stroke-width":W<560?1.3:1.8,"stroke-linejoin":"round"}));
+  line=el("line",{stroke:"var(--ink)","stroke-width":1,y1:m.t,y2:H-m.b});dot=el("circle",{r:5,fill:"var(--water)",stroke:"var(--panel)","stroke-width":2});s.append(line,dot);
+  const pick=e=>{stop();const x=e.clientX-s.getBoundingClientRect().left;let b=0;T.forEach((t,i)=>{if(Math.abs(X(t)-x)<Math.abs(X(T[b])-x))b=i});select(b)};
+  s.style.cursor="crosshair";s.style.touchAction="pan-y";s.addEventListener("pointerdown",e=>{s.setPointerCapture(e.pointerId);pick(e)});s.addEventListener("pointermove",e=>{if(e.buttons||e.pointerType==="mouse"&&!timer)pick(e)});
+  cursor();
+}
+function cursor(){if(!line)return;const x=X(T[cur]);line.setAttribute("x1",x);line.setAttribute("x2",x);dot.setAttribute("cx",x);dot.setAttribute("cy",Y(D.a[cur]))}
+function bars(){
+  const host=$("bars"),W=host.clientWidth,H=260,m={l:34,r:4,t:22,b:26};host.replaceChildren();
+  const s=el("svg",{viewBox:`0 0 ${W} ${H}`,height:H,role:"group","aria-label":"每年湖面低于 1500 平方公里的天数"});const tip=document.createElement("div");tip.className="tip";host.append(s,tip);
+  const y=v=>H-m.b-v/260*(H-m.t-m.b),bw=(W-m.l-m.r)/D.years.length,b=Math.min(44,bw*.62);
+  for(const v of [0,100,200])s.append(el("line",{class:"grid",x1:m.l,x2:W-m.r,y1:y(v),y2:y(v)}),el("text",{x:m.l-6,y:y(v)+4,"text-anchor":"end"},v));
+  s.append(el("text",{x:0,y:10},"天"));
+  D.years.forEach((r,i)=>{const cx=m.l+bw*(i+.5),g=el("g",{tabindex:0,role:"img","aria-label":`${r.y} 年 ${r.a} 天，第二种算法 ${r.c} 天${r.ok?"":"，影像不完整"}`});
+    g.append(el("rect",{x:m.l+bw*i,y:m.t,width:bw,height:H-m.t-m.b,fill:"transparent"}),el("rect",{class:"bar"+(r.ok?"":" part"),x:cx-b/2,y:y(r.a),width:b,height:y(0)-y(r.a),rx:2}),
+      el("line",{x1:cx,x2:cx,y1:y(r.ar[0]),y2:y(r.ar[1]),stroke:"var(--ink)","stroke-width":1.2}),el("line",{x1:cx-b/2-3,x2:cx+b/2+3,y1:y(r.c),y2:y(r.c),stroke:"var(--check)","stroke-width":3}),
+      el("text",{x:cx,y:H-8,"text-anchor":"middle"},W<560?"’"+String(r.y).slice(2):r.y));
+    const show=()=>{tip.replaceChildren();[[`${r.a} 天`,`${r.y} 年 7 月起${r.ok?"":"（影像不完整）"}`],[`${r.ar[0]}–${r.ar[1]} 天`,"误差范围"],[`${r.c} 天`,"第二种算法"]].forEach(([v,k])=>{const d=document.createElement("div"),q=document.createElement("b");q.textContent=v;d.append(q," "+k);tip.append(d)});
+      tip.style.visibility="visible";tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,cx-tip.offsetWidth/2))+"px";tip.style.top=Math.max(0,y(Math.max(r.a,r.ar[1]))-tip.offsetHeight-8)+"px"};
+    const hide=()=>tip.style.visibility="hidden";for(const e of ["pointerenter","focus","click"])g.addEventListener(e,show);for(const e of ["pointerleave","blur"])g.addEventListener(e,hide);s.append(g)});
+}
+function table(){
+  const t=$("table"),row=(c,h)=>{const r=document.createElement("tr");c.forEach(v=>{const d=document.createElement(h?"th":"td");d.textContent=v;r.append(d)});return r};
+  t.append(row(["7 月起","低于 1500 km² 天数","第二种算法","低于 1000 km² 天数","最小面积 km²","平均面积 km²","影像"],true));
+  D.years.forEach(r=>t.append(row([r.y,r.a,r.c,r.a10,Math.round(r.amin),Math.round(r.amean),r.ok?"完整":"有空档"])));
+}
+function stop(){clearInterval(timer);timer=null;$("play").textContent="播放"}
+$("play").onclick=()=>{if(timer)return stop();if(!D)return;if(cur>=D.dates.length-1)select(0);$("play").textContent="暂停";timer=setInterval(()=>{if(cur>=D.dates.length-1)return stop();select(cur+1)},110)};
+const near=t=>{let b=0;T.forEach((v,i)=>{if(Math.abs(v-t)<Math.abs(T[b]-t))b=i});return b};
+$("t").oninput=e=>{stop();if(D)select(near(T0+e.target.value*DAY))};
+$("t").onkeydown=e=>{const k={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(k&&D){e.preventDefault();stop();select(cur+k)}};
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{if(!D)return;stop();const g=b.dataset.go;select(g==="last"?D.dates.length-1:D.a.indexOf(Math[g](...D.a)))});
+function layout(){if(D){curve();bars()}}
+let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(layout,120)});
+new MutationObserver(drawMap).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change",drawMap);
+(async()=>{
+  try{
+    D=await (await fetch("data.json")).json();T=D.dates.map(d=>Date.parse(d+"T00:00:00Z"));$("t").max=(T1-T0)/DAY;const [h,w]=D.shape;$("map").width=w;$("map").height=h;
+    curve();bars();table();select(D.a.indexOf(Math.min(...D.a)));
+    const im=await createImageBitmap(await (await fetch("maps.png")).blob(),{colorSpaceConversion:"none",premultiplyAlpha:"none"}),c=document.createElement("canvas");c.width=im.width;c.height=im.height;
+    const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(im,0,0);const p=g.getImageData(0,0,c.width,c.height).data;bytes=new Uint8Array(p.length/4);for(let i=0;i<bytes.length;i++)bytes[i]=p[i*4];drawMap();
+  }catch(e){$("date").textContent="数据没有载入，请刷新页面再试。";console.error(e)}
+})();
+</script>
+</body>
+</html>

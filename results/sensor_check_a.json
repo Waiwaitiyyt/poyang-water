@@ -1,0 +1,24 @@
+{
+ "all satellites": {
+  "early": 239,
+  "late": 140,
+  "months": [
+   12,
+   12
+  ],
+  "mean": -0.0589,
+  "drier20": 450,
+  "wetter20": 91
+ },
+ "Sentinel-1A only": {
+  "early": 131,
+  "late": 125,
+  "months": [
+   12,
+   12
+  ],
+  "mean": -0.0807,
+  "drier20": 554,
+  "wetter20": 83
+ }
+}

@@ -8,3 +8,4 @@ data/water*/
 data/quantiles.npy
 data/model*.pkl
 *.jobid
+slurm/
